@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# 作業用画像・保存先（公開しない）
+*.png
+M/
+*_M/
+
+# 旧試作・検討メモ（本名を含むため公開しない）
+DECISIONS_DRAFT.md
+local_mosaic.py
+mosaic_app.py
+README_APP.md
+
+# 個人環境（公開しない）
+.venv/
+run_mosaicer.bat
