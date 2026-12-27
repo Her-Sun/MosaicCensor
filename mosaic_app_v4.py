@@ -266,6 +266,9 @@ class Main(QMainWindow):
         for i, f in enumerate(self.files):
             if os.path.normcase(str(f.resolve())) == target: return i
         return 0
+    def size_label(self):
+        h, w = self.img.shape[:2]
+        return f'{w}×{h}px'
     def load(self, idx):
         self.index = idx; path = self.files[idx]
         note = ''
@@ -278,7 +281,7 @@ class Main(QMainWindow):
         self.editing = None; self.poly_pts = None; self.preview = None
         self.undo_stack.clear(); self.redo_stack.clear()
         self.refresh_overlay(); self.canvas.fit()
-        self.statusBar().showMessage(f'{idx + 1}/{len(self.files)}  {path.name}  ツール:{self.tool}{note}')
+        self.statusBar().showMessage(f'{idx + 1}/{len(self.files)}  {path.name}  {self.size_label()}  ツール:{self.tool}{note}')
     def move_img(self, d):
         if not self.files: return
         n = self.index + d
@@ -565,7 +568,8 @@ class Main(QMainWindow):
         if self.img is None: return
         self.confirm_editing()
         dlg = QDialog(self); dlg.setWindowTitle('モザイク'); dlg.setFont(QFont('', 14))
-        lay = QVBoxLayout(dlg); lay.addWidget(QLabel('サイズ（ピクセル）'))
+        lay = QVBoxLayout(dlg); lay.addWidget(QLabel(f'画像 {self.size_label()}'))
+        lay.addWidget(QLabel('サイズ（ピクセル）'))
         spin = QSpinBox(); spin.setRange(1, 500); spin.setValue(self.mosaic_size)
         spin.setFont(QFont('', 16)); lay.addWidget(spin)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
