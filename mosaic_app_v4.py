@@ -71,10 +71,11 @@ def fuzzy_mask(img, sx, sy, thr):
     return out
 
 def apply_mosaic(img, mask, size):
-    """Block colour = average colour of pixels in the block. Origin =
-    selection bbox top-left (image origin when no selection). Only pixels
-    inside the selection are replaced, so the mosaic never spills outside
-    it; a boundary block is clipped to the selection shape."""
+    """Block colour = average colour of the pixels inside the selection
+    within the block (pixels outside the selection do not contribute).
+    Origin = selection bbox top-left (image origin when no selection).
+    Only pixels inside the selection are replaced, so the mosaic never
+    spills outside it; a boundary block is clipped to the selection shape."""
     out = img.copy(); h, w = img.shape[:2]
     if mask is None or not mask.any():
         mask = np.ones((h, w), bool); ox = oy = 0
@@ -85,7 +86,7 @@ def apply_mosaic(img, mask, size):
             blk = mask[by:by + size, bx:bx + size]
             if blk.any():
                 region = img[by:by + size, bx:bx + size]
-                avg = np.rint(region.reshape(-1, region.shape[-1]).mean(axis=0))
+                avg = np.rint(region[blk].mean(axis=0))
                 out[by:by + size, bx:bx + size][blk] = avg.astype(img.dtype)
     return out
 
@@ -205,7 +206,8 @@ class Main(QMainWindow):
         self.canvas = Canvas(self); self.setCentralWidget(self.canvas)
         self.img = None; self.info = {}; self.mask = None; self.preview = None
         self.overlay = None; self.editing = None; self.edit_mode = 'replace'
-        self.tool = 'rect'; self.mosaic_size = 10; self.threshold = 20
+        self.tool = 'rect'; self.mosaic_size = 10; self.mosaic_used = False
+        self.threshold = 20
         self.undo_stack = []; self.redo_stack = []
         self.drag = None; self.poly_pts = None; self.poly_mode = 'add'
         self.space_down = False
@@ -561,6 +563,10 @@ class Main(QMainWindow):
     # ---------- mosaic ----------
     def mosaic_repeat(self):
         if self.img is None: return
+        if not self.mosaic_used:
+            # First mosaic after launch: open the dialog (same as
+            # Ctrl+Shift+F) instead of silently applying the initial 10px.
+            self.mosaic_dialog(); return
         self.confirm_editing(); self.push_undo()
         self.img = apply_mosaic(self.img, self.mask, self.mosaic_size)
         self.canvas.update(); self.statusBar().showMessage(f'モザイク {self.mosaic_size}px 適用')
@@ -578,7 +584,8 @@ class Main(QMainWindow):
             self.preview = apply_mosaic(self.img, self.mask, v); self.canvas.update()
         spin.valueChanged.connect(preview); preview(spin.value())
         if dlg.exec() == QDialog.Accepted:
-            self.mosaic_size = spin.value(); self.preview = None; self.mosaic_repeat()
+            self.mosaic_size = spin.value(); self.mosaic_used = True
+            self.preview = None; self.mosaic_repeat()
         else:
             self.preview = None; self.canvas.update()
 
